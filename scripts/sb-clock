@@ -1,7 +1,8 @@
 #!/bin/bash
-# Date and time (same format as before). Left click: three-month calendar.
+# Date and time (same format as before). Left click: calendar (sb-calendar),
+# centred under the clock since the clock sits in the middle of the bar.
 case $BLOCK_BUTTON in
-	1) sb-popup clock 66x11 --hold cal -3 ;;
+	1) sb-popup clock 72x14 --center sb-calendar ;;
 esac
 
 # centred in a fixed 29 columns (the longest: "Wednesday, 30 September 12:00"),

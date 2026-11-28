@@ -1,21 +1,54 @@
 #!/bin/sh
-# sb-popup NAME COLSxROWS [--hold] command...
-# Open a small floating terminal just under the top-right of the bar (dwm floats
-# windows titled "sb-popup"). Clicking the same block again closes its popup;
-# clicking another block replaces it. --hold keeps the output on screen until a
-# key is pressed.
+# sb-popup NAME COLSxROWS [--center] [--hold] command...
+# Open a small floating terminal just under the bar (dwm floats windows titled
+# "sb-popup"): at the top right by default, or centred on the monitor under the
+# mouse with --center (for the clock, which sits in the middle of the bar).
+# Clicking the same block again closes its popup; clicking another block
+# replaces it. --hold keeps the output on screen until a key is pressed.
 name=$1 geom=$2; shift 2
-hold=0
-[ "$1" = --hold ] && { hold=1; shift; }
+hold=0 center=0
+while :; do
+	case $1 in
+		--hold) hold=1; shift ;;
+		--center) center=1; shift ;;
+		*) break ;;
+	esac
+done
 
 # same popup already open: close it (toggle)
 pkill -f "^st -t sb-popup -n sbp-$name " && exit 0
 # another popup open: close it and open this one instead
 pkill -f '^st -t sb-popup '
 
+pos=-12+34
+if [ "$center" = 1 ]; then
+	# monitor under the mouse, from "0: +HDMI-0 3440/819x1440/346+0+0  HDMI-0"
+	eval "$(xdotool getmouselocation --shell 2>/dev/null)"
+	mon=$(xrandr --listactivemonitors | awk -v px="${X:-0}" '
+		NR > 1 { split($3, a, /[\/x+]/); w = a[1]; x = a[5]
+		         if (px >= x && px < x + w) { print x, w; exit } if (!f) f = x " " w }
+		END { if (f && NR > 1) print f }' | head -1)
+	mx=${mon% *} mw=${mon#* }
+	# first guess: st's cells are about 8 px wide plus 2 px padding each side
+	cols=${geom%x*}
+	pos=+$(( mx + (mw - (cols * 8 + 4)) / 2 ))+34
+	# once the window exists, centre it on its real width (fonts differ)
+	(
+		for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+			wid=$(xdotool search --classname "sbp-$name" 2>/dev/null | tail -1)
+			[ -n "$wid" ] && break
+			sleep 0.05
+		done
+		[ -n "$wid" ] || exit 0
+		eval "$(xdotool getwindowgeometry --shell "$wid")"
+		nx=$(( mx + (mw - WIDTH) / 2 ))
+		[ "$X" != "$nx" ] && xdotool windowmove "$wid" "$nx" 34
+	) >/dev/null 2>&1 &
+fi
+
 if [ "$hold" = 1 ]; then
-	setsid -f st -t sb-popup -n "sbp-$name" -g "${geom}-12+34" -e bash -c \
+	setsid -f st -t sb-popup -n "sbp-$name" -g "${geom}${pos}" -e bash -c \
 		'"$@"; printf "\n\033[2m(press any key to close)\033[0m"; read -rsn1' bash "$@" >/dev/null 2>&1
 else
-	setsid -f st -t sb-popup -n "sbp-$name" -g "${geom}-12+34" -e "$@" >/dev/null 2>&1
+	setsid -f st -t sb-popup -n "sbp-$name" -g "${geom}${pos}" -e "$@" >/dev/null 2>&1
 fi
