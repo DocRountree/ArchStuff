@@ -92,7 +92,7 @@ explicit packages, plus distro plumbing). Changes from the picker:
 
 - `pulseaudio` kept; `pulseaudio-alsa` and `pulseaudio-bluetooth` added
 - added: `networkmanager`, `network-manager-applet`, `arandr`, `amd-ucode`, `reflector`,
-  installer and live-boot tooling
+  `tumbler` (image and PDF thumbnails in Thunar), installer and live-boot tooling
 - `nvidia-open`/`nvidia-utils` stay on the ISO but install only by choice (see above)
 
 AUR packages, built into the local `[greenleaf]` repo: see `packages/aur.list`.
