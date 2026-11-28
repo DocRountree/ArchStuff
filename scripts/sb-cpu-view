@@ -28,19 +28,19 @@ while :; do
 
 	tput cup 0 0
 	total=${usage[0]#* }
-	printf '\033[1m'; row "CPU" "$total" "$(printf '%3d%%' "$total")"; printf '\033[0m'
-	printf '\033[90m %d cores · load %s\033[0m\033[K\n\033[K\n' "$ncores" "$load"
+	headrow "CPU" "$total" "$(printf '%3d%%' "$total")"
+	printf "$DIM"' %d cores · load %s\033[0m\033[K\n\033[K\n' "$ncores" "$load"
 
 	for ((i = 1; i <= ncores; i += 2)); do   # two cores per line
 		for j in $i $((i + 1)); do
 			[ "$j" -gt "$ncores" ] && continue
 			p=${usage[$j]#* }
-			printf ' '; pad "core $j" 7; bar "$p" 12; printf ' %3d%%    ' "$p"
+			printf ' %s' "$TXT"; pad "core $j" 7; printf '%s' "$RST"; bar "$p" 12; printf ' %s%3d%%%s    ' "$TXT" "$p" "$RST"
 		done
 		printf '\033[K\n'
 	done
 
-	printf '\033[K\n\033[1m Busiest programs\033[0m \033[90m(share of all CPU)\033[0m\033[K\n'
+	printf '\033[K\n'"$HEAD"' Programs\033[0m\033[K\n'
 	shown=0
 	while IFS=$'\t' read -r name count cpu; do
 		share=$(awk -v c="$cpu" -v n="$ncores" 'BEGIN { printf "%d", c / n + 0.5 }')
@@ -49,7 +49,7 @@ while :; do
 		row "$label" "$share" "$(printf '%3d%%' "$share")"
 		shown=$((shown + 1)); [ "$shown" -ge 8 ] && break
 	done < <(echo "$procs" | sort -t$'\t' -k3,3 -rn)
-	[ "$shown" -eq 0 ] && printf '\033[90m nothing busy right now\033[0m\033[K\n' && shown=1
+	[ "$shown" -eq 0 ] && printf "$DIM"' nothing busy right now\033[0m\033[K\n' && shown=1
 	for ((k = shown; k < 8; k++)); do printf '\033[K\n'; done
 	view_footer
 	view_wait 1 || exit 0

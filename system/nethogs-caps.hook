@@ -1,0 +1,13 @@
+# Give nethogs the rights to count traffic per program without sudo (it reports
+# amounts, never contents). Used by the bar's network popup (sb-net-view).
+# Upgrades replace the binary and drop the rights, so this reapplies them.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = nethogs
+
+[Action]
+Description = Letting nethogs count network use per program...
+When = PostTransaction
+Exec = /usr/bin/setcap cap_net_admin,cap_net_raw+ep /usr/bin/nethogs

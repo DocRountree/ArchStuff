@@ -2,9 +2,9 @@
 # Download / upload activity on the default-route interface, as two coloured circles
 # (dwm status colour codes): green = light, yellow = moderate, red = heavy traffic,
 # grey = offline. Thresholds are below; the rates are since the last update.
-# Left click: interfaces, addresses and routes.
+# Left click: sb-net-view (rates, connection, programs using the network).
 case $BLOCK_BUTTON in
-	1) sb-popup network 120x16 --hold sh -c 'ip -br -c address; echo; ip route' ;;
+	1) sb-popup network 62x13 sb-net-view ;;
 esac
 
 # bytes per second at which a circle turns yellow / red

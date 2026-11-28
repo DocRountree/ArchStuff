@@ -48,7 +48,7 @@ fi
 
 if [ "$hold" = 1 ]; then
 	setsid -f st -t sb-popup -n "sbp-$name" -g "${geom}${pos}" -e bash -c \
-		'"$@"; printf "\n\033[2m(press any key to close)\033[0m"; read -rsn1' bash "$@" >/dev/null 2>&1
+		'"$@"; read -rsn1' bash "$@" >/dev/null 2>&1
 else
 	setsid -f st -t sb-popup -n "sbp-$name" -g "${geom}${pos}" -e "$@" >/dev/null 2>&1
 fi

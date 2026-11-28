@@ -68,7 +68,6 @@ draw() {
 	printf '\e[H\e[2J\n'
 	printf '%s%s%s%s\n\n' "$MARGIN" "$GREEN" "$(centre "$(date '+%A, %-d %B %Y')" $W)" "$RST"
 	printf '%s\n' "${out[@]}"
-	printf '\n%s%s%s%s' "$MARGIN" "$HEAD" "$(centre '← → month    ↑ ↓ year    t today    any key closes' $W)" "$RST"
 }
 
 printf '\e[?25l'           # hide the cursor

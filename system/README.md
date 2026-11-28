@@ -3,6 +3,7 @@ System files (outside the home folder)
 | File | Installed as | What it does |
 | --- | --- | --- |
 | `nftables.conf` | `/etc/nftables.conf` | Firewall: blocks incoming connections except replies, ping and Transmission's peer port (51413). `systemctl enable --now nftables` |
+| `nethogs-caps.hook` | `/etc/pacman.d/hooks/` | After nethogs installs or upgrades, gives it `cap_net_admin,cap_net_raw` so the bar's network popup can show traffic per program without sudo (it counts traffic, never reads it) |
 | `earlyoom` | `/etc/default/earlyoom` | earlyoom settings: when RAM and swap are nearly full, kill the biggest process (compilers first), never Xorg/dwm/audio. `systemctl enable --now earlyoom` |
 | `blacklist-ucsi_ccg.conf` | `/etc/modprobe.d/` | Stops the RTX card's unused USB-C controller driver logging i2c errors at boot |
 | `makepkg-local.conf` | `/etc/makepkg.conf.d/local.conf` | makepkg builds with every core and makes no `-debug` packages |

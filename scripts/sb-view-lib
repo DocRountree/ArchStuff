@@ -1,8 +1,21 @@
 # sb-view-lib: shared drawing helpers for the status bar popups
-# (sb-cpu-view, sb-gpu-view, sb-mem-view). Source it; don't run it.
+# (sb-cpu-view, sb-gpu-view, sb-mem-view, sb-net-view). Source it; don't run it.
+
+# colours, set explicitly because st's own default text is green
+# (same palette as sb-calendar and the bar's network circles)
+TXT=$'\033[38;2;214;220;208m'        # ordinary text
+HEAD=$'\033[1;38;2;238;238;238m'     # titles
+DIM=$'\033[38;2;120;132;114m'        # secondary details
+TRACK=$'\033[38;2;58;64;56m'         # the empty part of a bar
+RST=$'\033[0m'
+GREEN='122;168;74' YELLOW='216;176;74' RED='208;87;74'
 
 # colour by load: green < 50%, yellow < 80%, red above
-colour() { if [ "$1" -ge 80 ]; then printf '\033[31m'; elif [ "$1" -ge 50 ]; then printf '\033[33m'; else printf '\033[32m'; fi; }
+colour() {
+	local c=$GREEN
+	if [ "$1" -ge 80 ]; then c=$RED; elif [ "$1" -ge 50 ]; then c=$YELLOW; fi
+	printf '\033[38;2;%sm' "$c"
+}
 
 # bar PERCENT WIDTH: filled part coloured by load, the rest as a dim track
 bar() {
@@ -13,7 +26,7 @@ bar() {
 	printf -v full '%*s' "$n" ''
 	printf -v empty '%*s' "$((w - n))" ''
 	colour "$p"; printf '%s' "${full// /█}"
-	printf '\033[90m%s\033[0m' "${empty// /█}"
+	printf '%s%s%s' "$TRACK" "${empty// /█}" "$RST"
 }
 
 # pad TEXT WIDTH: print TEXT cut or padded to WIDTH characters
@@ -33,7 +46,9 @@ AWK_FRIENDLY='function friendly(n) {
 
 # row LABEL PERCENT VALUE: one aligned line: label column, bar, value
 LABELW=18 BARW=24
-row() { printf ' '; pad "$1" "$LABELW"; printf ' '; bar "$2" "$BARW"; printf ' %s\033[K\n' "$3"; }
+row() { printf ' %s' "$TXT"; pad "$1" "$LABELW"; printf '%s ' "$RST"; bar "$2" "$BARW"; printf ' %s%s%s\033[K\n' "$TXT" "$3" "$RST"; }
+# headrow: the same, as a title (the first line of a popup)
+headrow() { printf ' %s' "$HEAD"; pad "$1" "$LABELW"; printf '%s ' "$RST"; bar "$2" "$BARW"; printf ' %s%s%s\033[K\n' "$HEAD" "$3" "$RST"; }
 
 # human SIZE_IN_KIB: 512K, 34M, 1.2G
 human_kib() {
@@ -45,6 +60,6 @@ human_kib() {
 }
 
 view_start() { export LC_ALL=${LC_ALL:-${LANG:-C.UTF-8}}; tput civis; trap 'tput cnorm' EXIT; clear; }
-view_footer() { printf '\033[K\n\033[90m q or Esc to close · refreshes every 2 s\033[0m\033[K'; tput ed; }
+view_footer() { tput ed; }   # clear whatever is left below the last line
 # wait up to $1 seconds for a key; returns 1 if the view should close
 view_wait() { local key; read -rsn1 -t "$1" key && case $key in q|Q|$'\e') return 1 ;; esac; return 0; }

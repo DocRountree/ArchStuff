@@ -1,0 +1,99 @@
+#!/bin/bash
+# sb-net-view: network popup. Download and upload right now (circles coloured like
+# the bar's), the connection in one line, and the programs using the network.
+# Per-program rates come from nethogs (needs cap_net_admin,cap_net_raw on
+# /usr/bin/nethogs, so it runs without sudo; it counts traffic, never reads it).
+. sb-view-lib
+
+# same thresholds and colours as sb-network (bytes per second)
+DOWN_YELLOW=1048576  DOWN_RED=10485760
+UP_YELLOW=262144     UP_RED=2097152
+ACCENT=$GREEN   # share bars (colours: sb-view-lib)
+
+# dot RATE YELLOW_AT RED_AT: a coloured ●
+dot() {
+	local c=$GREEN
+	if [ "$1" -ge "$3" ]; then c=$RED; elif [ "$1" -ge "$2" ]; then c=$YELLOW; fi
+	printf '\033[38;2;%sm●\033[0m' "$c"
+}
+# rate BYTES_PER_SECOND: 0 B/s, 512 B/s, 34 KB/s, 1.2 MB/s
+rate() {
+	awk -v b="$1" 'BEGIN {
+		if (b >= 1048576) printf "%.1f MB/s", b / 1048576
+		else if (b >= 1024) printf "%d KB/s", b / 1024 + 0.5
+		else printf "%d B/s", b
+	}'
+}
+# share PERCENT WIDTH: a plain bar in the accent colour on a dim track
+share() {
+	local n=$(( ($1 * $2 + 50) / 100 )) full empty
+	[ "$1" -gt 0 ] && [ "$n" -eq 0 ] && n=1
+	printf -v full '%*s' "$n" ''
+	printf -v empty '%*s' "$(($2 - n))" ''
+	printf '\033[38;2;%sm%s%s%s%s' "$ACCENT" "${full// /█}" "$TRACK" "${empty// /█}" "$RST"
+}
+
+# nethogs in the background; awk keeps the last complete refresh in $snap
+# as "program<TAB>sent KB/s<TAB>received KB/s" lines
+snap=${XDG_RUNTIME_DIR:-/tmp}/sb-net-view.$$
+: > "$snap"
+stdbuf -oL nethogs -t -C -d 2 2>/dev/null | awk -v f="$snap" '
+	/^Refreshing:/ { inblock = 1; b = ""; next }
+	inblock && NF == 0 { if (++n > 1) { printf "%s", b > (f ".new"); close(f ".new"); system("mv \"" f ".new\" \"" f "\"") }
+	                     inblock = 0; next }   # (the first refresh is always all zeros: skip it)
+	inblock { b = b $0 "\n" }' &
+nh=$!
+
+view_start   # (sets its own EXIT trap, so ours comes after it)
+trap 'pkill -x -P $$ nethogs 2>/dev/null; kill $nh 2>/dev/null; rm -f "$snap" "$snap.new" "$snap.ready"; tput cnorm' EXIT
+trap 'exit 0' HUP TERM INT
+samples=()   # "time rx tx" for the last few refreshes: the header rates are averaged
+             # over about 6 s, like nethogs' per-program rates, so the two agree
+while :; do
+	dev=$(ip route show default 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+	rxrate=0 txrate=0
+	if [ -n "$dev" ]; then
+		read -r rx < "/sys/class/net/$dev/statistics/rx_bytes"
+		read -r tx < "/sys/class/net/$dev/statistics/tx_bytes"
+		samples+=("$(date +%s%N) $rx $tx")
+		[ "${#samples[@]}" -gt 4 ] && samples=("${samples[@]:1}")
+		read -r t0 rx0 tx0 <<<"${samples[0]}"
+		read -r t1 rx1 tx1 <<<"${samples[-1]}"
+		ms=$(( (t1 - t0) / 1000000 ))
+		[ "$ms" -gt 0 ] && rxrate=$(( (rx1 - rx0) * 1000 / ms )) txrate=$(( (tx1 - tx0) * 1000 / ms ))
+	fi
+
+	tput cup 0 0
+	if [ -z "$dev" ]; then
+		printf '%s Network%s   %soffline%s\033[K\n\033[K\n' "$HEAD" "$RST" "$DIM" "$RST"
+	else
+		addr=$(ip -4 -br address show dev "$dev" | awk '{ sub(/\/.*/, "", $3); print $3 }')
+		gw=$(ip route show default dev "$dev" | awk '{ print $3; exit }')
+		printf '%s Network%s    %s %s↓ %-10s%s  %s %s↑ %s%s\033[K\n' "$HEAD" "$RST" \
+			"$(dot "$rxrate" "$DOWN_YELLOW" "$DOWN_RED")" "$TXT" "$(rate "$rxrate")" "$RST" \
+			"$(dot "$txrate" "$UP_YELLOW" "$UP_RED")" "$TXT" "$(rate "$txrate")" "$RST"
+		printf '%s %s · %s · router %s%s\033[K\n' "$DIM" "$dev" "${addr:-no IPv4}" "${gw:-?}" "$RST"
+	fi
+	printf '\033[K\n%s Programs%s\033[K\n' "$HEAD" "$RST"
+
+	# group by program (path/pid/uid -> name), KB/s -> B/s, busiest first;
+	# share = the program's part of all the traffic nethogs saw
+	shown=0
+	while IFS=$'\t' read -r _ name down up pct; do
+		printf ' %s' "$TXT"; pad "$name" "$LABELW"; printf '%s ' "$RST"; share "$pct" 12
+		printf '  %s↓ %-9s ↑ %s%s\033[K\n' "$TXT" "$(rate "$down")" "$(rate "$up")" "$RST"
+		shown=$((shown + 1)); [ "$shown" -ge 8 ] && break
+	done < <(awk -F'\t' "$AWK_FRIENDLY"'
+		NF >= 3 {
+			n = $1; sub(/\/[0-9]+\/[0-9]+$/, "", n); sub(/ .*/, "", n); sub(/.*\//, "", n)   # path/pid/uid, maybe with arguments -> name
+			if (n == "unknown") n = "unidentified"   # nethogs: "unknown TCP" / "unknown UDP"
+			n = friendly(n); up[n] += $2 * 1024; down[n] += $3 * 1024; all += ($2 + $3) * 1024
+		}
+		END { for (k in up) if (up[k] + down[k] >= 1)
+			printf "%d\t%s\t%d\t%d\t%d\n", up[k] + down[k], k, down[k], up[k], (all > 0 ? 100 * (up[k] + down[k]) / all : 0) }' "$snap" |
+		sort -t$'\t' -k1,1nr)
+	[ "$shown" = 0 ] && printf '%s %s%s\033[K\n' "$DIM" "$( [ -e "$snap.ready" ] && echo 'nothing using the network' || echo 'measuring…')" "$RST"
+	[ -s "$snap" ] && : > "$snap.ready"
+	view_footer
+	view_wait 2 || exit 0
+done

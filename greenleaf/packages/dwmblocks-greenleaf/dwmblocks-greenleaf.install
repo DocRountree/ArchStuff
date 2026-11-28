@@ -1,0 +1,9 @@
+# nethogs may have been installed before this package, so its pacman hook
+# (nethogs-caps.hook) never ran: give it its rights here too.
+post_install() {
+  setcap cap_net_admin,cap_net_raw+ep /usr/bin/nethogs 2>/dev/null || true
+}
+
+post_upgrade() {
+  post_install
+}

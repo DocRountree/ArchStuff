@@ -1,7 +1,7 @@
 #!/bin/sh
 # GPU usage (NVIDIA). Left click: GPU usage view.
 case $BLOCK_BUTTON in
-	1) sb-popup gpu 62x18 sb-gpu-view ;;
+	1) sb-popup gpu 62x14 sb-gpu-view ;;
 esac
 
 # No NVIDIA GPU (or no driver loaded): hide the block. nvidia-smi prints its
