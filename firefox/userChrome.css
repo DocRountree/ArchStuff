@@ -1,0 +1,25 @@
+/* Zen Internet transparency on Firefox (added 2026-11-24). Undo: delete this file. */
+
+/* Window background: transparent so the desktop shows through (needs picom + ARGB visual).
+   In Firefox 160 the theme frame colour is painted on <body>, so that must be cleared too. */
+:root, #main-window, body {
+  background: transparent !important;
+}
+
+/* Keep the tab strip / toolbars and the sidebars on the theme's colour so the UI stays readable. */
+#navigator-toolbox, #sidebar-main, #sidebar-box, #sidebar-splitter {
+  background-color: var(--toolbox-background-color, var(--lwt-accent-color)) !important;
+}
+
+/* Area behind web pages: a dark translucent tint, about as see-through as st's 0.8 alpha.
+   Raise the last number for more opacity, lower it for more transparency. */
+:root {
+  --tabpanel-background-color: transparent !important;
+}
+#browser, #tabbrowser-tabbox, .browserSidebarContainer,
+.browserContainer, .browserStack, browser[type="content"] {
+  background: transparent !important;
+}
+#tabbrowser-tabpanels {
+  background: rgba(20, 20, 28, 0.55) !important;
+}
