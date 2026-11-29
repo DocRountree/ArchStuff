@@ -34,6 +34,7 @@ run_archiso -u -i greenleaf/build/out/greenleaf-*.iso
 | `.config/gtk-4.0/gtk.css` | same path in `~` | libadwaita (GTK 4) apps in the same dwm greens |
 | `greenleaf/packages/greenleaf-base/Greenleaf-Dark/` | `~/.local/share/themes/Greenleaf-Dark/` | The GTK 3 theme, made by `greenleaf/tools/make-gtk-theme.py` |
 | `.icons/default/index.theme`, `.Xresources` | same path in `~` | Breeze cursors for plain X programs (`.xinitrc` loads `.Xresources` with `xrdb`) |
+| `.config/picom/picom.conf` | same path in `~` | picom on the glx backend with a frosted-glass blur behind Firefox, so see-through pages stay readable over the slideshow |
 | `firefox/user.js`, `firefox/userChrome.css` | Firefox profile folder (`userChrome.css` in its `chrome/`) | See-through Firefox for Zen Internet, and websites told to prefer dark |
 
 Also: `sudo pacman -S breeze-cursors`, and once per user
