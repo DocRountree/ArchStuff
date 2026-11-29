@@ -22,3 +22,9 @@ Personalisation scripts
   each snapshot is a plain, browsable copy; unchanged files are hard links to the previous one.
   Keeps 14 daily, 8 weekly, 12 monthly. Skips caches, Steam games and makepkg build folders.
   Runs from `systemd-user/backup.timer`; see `system/README.md` for the disk setup.
+- `wallcrop` — GTK tool for cutting monitor-shaped wallpapers out of the slideshow images
+  (`~/Pictures/slideshow` → `~/Pictures/slideshow_cropped`, which `.slideshow.sh` prefers). Drag,
+  resize and rotate a frame of the screen's aspect ratio; crops are saved at full resolution
+  (rotated ones upright: 90° steps losslessly, other angles bicubic). Gallery side panel, sort by
+  crop date, frames remembered in `.wallcrop.json`. `wallcrop --help` for keys. Needs
+  `python-gobject` and `python-pillow`. Put it in `~/.local/bin`.
