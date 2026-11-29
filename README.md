@@ -33,7 +33,7 @@ run_archiso -u -i greenleaf/build/out/greenleaf-*.iso
 | `.config/gtk-3.0/settings.ini`, `.config/gtk-4.0/settings.ini` | same path in `~` | GTK apps use the dark `Greenleaf-Dark` theme and Breeze cursors |
 | `.config/gtk-4.0/gtk.css` | same path in `~` | libadwaita (GTK 4) apps in the same dwm greens |
 | `greenleaf/packages/greenleaf-base/Greenleaf-Dark/` | `~/.local/share/themes/Greenleaf-Dark/` | The GTK 3 theme, made by `greenleaf/tools/make-gtk-theme.py` |
-| `.icons/default/index.theme` | same path in `~` | Breeze cursors for plain X programs |
+| `.icons/default/index.theme`, `.Xresources` | same path in `~` | Breeze cursors for plain X programs (`.xinitrc` loads `.Xresources` with `xrdb`) |
 | `firefox/user.js`, `firefox/userChrome.css` | Firefox profile folder (`userChrome.css` in its `chrome/`) | See-through Firefox for Zen Internet, and websites told to prefer dark |
 
 Also: `sudo pacman -S breeze-cursors`, and once per user

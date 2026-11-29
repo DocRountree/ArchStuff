@@ -1,0 +1,3 @@
+! Breeze cursors for every X program, including ones started without XCURSOR_THEME
+Xcursor.theme: breeze_cursors
+Xcursor.size: 24

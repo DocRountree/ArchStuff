@@ -5,6 +5,7 @@ xrandr --output HDMI-0 --mode 3440x1440 --rate 100.00
 # sites/apps get "prefer dark" from gsettings via the portal, Qt borrows GTK's colours.
 export QT_QPA_PLATFORMTHEME=gtk3
 export XCURSOR_THEME=breeze_cursors XCURSOR_SIZE=24
+xrdb -merge ~/.Xresources       # Xcursor.theme: Breeze for programs that miss the env vars
 xsetroot -cursor_name left_ptr   # Breeze arrow on the desktop too
 
 # Fix xdg-desktop-portal-gtk "cannot open display" error
