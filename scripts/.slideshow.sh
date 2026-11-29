@@ -18,6 +18,10 @@ displayable() {
     python3 -I - "$1" "$CACHE" "$SW" "$SH" "$MAXDIM" <<'PY'
 import hashlib, math, os, sys
 from PIL import Image, ImageOps
+try:
+    import pillow_jxl  # JPEG XL (python-pillow-jpegxl-plugin)
+except ImportError:
+    pass
 Image.MAX_IMAGE_PIXELS = None
 src, cache, sw, sh, maxdim = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 im = Image.open(src)
@@ -57,7 +61,7 @@ last=
 
 while true; do
     mapfile -d '' files < <(find "$SRC" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \
-        -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tif' -o -iname '*.tiff' \) -print0)
+        -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.jxl' \) -print0)
     left=()
     for f in "${files[@]}"; do [ -z "${shown[$f]}" ] && left+=("$f"); done
     if (( ${#files[@]} && ! ${#left[@]} )); then

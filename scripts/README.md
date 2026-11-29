@@ -27,4 +27,4 @@ Personalisation scripts
   resize and rotate a frame of the screen's aspect ratio; crops are saved at full resolution
   (rotated ones upright: 90° steps losslessly, other angles bicubic). Gallery side panel, sort by
   crop date, frames remembered in `.wallcrop.json`. `wallcrop --help` for keys. Needs
-  `python-gobject` and `python-pillow`. Put it in `~/.local/bin`.
+  `python-gobject` and `python-pillow` (plus `python-pillow-jpegxl-plugin` for JPEG XL images). Put it in `~/.local/bin`.

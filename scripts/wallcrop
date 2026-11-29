@@ -46,7 +46,12 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 from PIL import Image, ImageOps  # noqa: E402
 
-EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
+try:  # JPEG XL support (python-pillow-jpegxl-plugin); without it .jxl files just can't be opened
+    import pillow_jxl  # noqa: F401,E402
+except ImportError:
+    pass
+
+EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".jxl"}
 HANDLE = 22  # px, grab distance for corners (screen pixels)
 KNOB = 34  # px, how far the rotate knob sits above the frame's top edge
 STATE_FILE = ".wallcrop.json"
@@ -694,6 +699,8 @@ class WallCrop(Gtk.Window):
                 kw.update(quality=95, subsampling=0)
             elif fmt == "WEBP":
                 kw.update(quality=95)
+            elif fmt == "JXL":
+                kw.update(lossless=True)  # the crop keeps exactly the pixels decoded from the original
             tmp = out.with_name("." + out.name + ".tmp")
             crop.save(tmp, format=fmt, **kw)
             os.replace(tmp, out)
