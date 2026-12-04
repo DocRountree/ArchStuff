@@ -7,6 +7,10 @@ System files (outside the home folder)
 | `earlyoom` | `/etc/default/earlyoom` | earlyoom settings: when RAM and swap are nearly full, kill the biggest process (compilers first), never Xorg/dwm/audio. `systemctl enable --now earlyoom` |
 | `blacklist-ucsi_ccg.conf` | `/etc/modprobe.d/` | Stops the RTX card's unused USB-C controller driver logging i2c errors at boot |
 | `makepkg-local.conf` | `/etc/makepkg.conf.d/local.conf` | makepkg builds with every core and makes no `-debug` packages |
+| `held-updates.conf` | `/etc/pacman.d/held-updates.conf` | Kernel and NVIDIA packages that `pacman -Syu`/`yay` skip: a running kernel and its GPU driver can't be swapped live, and installing them early breaks new GPU programs until a reboot. Needs `Include = /etc/pacman.d/held-updates.conf` added under `[options]` in `/etc/pacman.conf` |
+| `held-updates` | `/usr/local/bin/held-updates` | Installs those held updates (`held-updates --list` shows what's waiting) |
+| `held-updates.service` | `/etc/systemd/system/` | Runs `held-updates` while shutting down or rebooting, before the network and `/boot` go away, so the new kernel and driver start together on the next boot. `systemctl enable --now held-updates` |
+| `held-updates.hook` | `/etc/pacman.d/hooks/zz-held-updates.hook` | After each upgrade, prints which kernel/driver updates are waiting for shutdown |
 | `fstab-sda.txt` | appended to `/etc/fstab` | Mounts the 1 TB disk: old Windows NTFS partition at `/mnt/windows`, backup partition at `/mnt/backup` |
 | (one line) | `/etc/default/grub` | `GRUB_TIMEOUT=1` instead of 5: the menu still shows for a second. Apply with `grub-mkconfig -o /boot/grub/grub.cfg` |
 | (package) | `pacman-contrib` | `systemctl enable --now paccache.timer`: weekly, keeps the last 3 versions of each package in the pacman cache |
