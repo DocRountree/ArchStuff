@@ -1,42 +1,48 @@
 # Maintainer: Greenleaf
 # The Greenleaf status bar: dwmblocks-async plus the sb-* block scripts and their popups.
-# Blocks: CPU, GPU (NVIDIA only), memory, network down/up speed, volume, and the date and
+# Blocks: CPU, GPU (NVIDIA only), memory, network activity (green/yellow/red circles, drawn
+# with dwm-greenleaf's status colours), volume, and the date and
 # time (centred by dwm-greenleaf). Every block is clickable; CPU, GPU and memory open usage
-# views, volume scrolls/mutes, network shows addresses, the clock shows a calendar.
+# views, volume scrolls/mutes, network shows rates and programs (nethogs), the clock opens a
+# calendar centred under it.
 # The scripts are the ones in ArchStuff/scripts/ (symlinked here).
 pkgname=dwmblocks-greenleaf
 pkgver=r74.469e684
-pkgrel=2
+pkgrel=5
 _commit=469e6841432693d81a17088706d99ef044a29936
 pkgdesc="Clickable dwm status bar, Greenleaf edition (dwmblocks-async)"
 arch=('x86_64')
 url="https://github.com/UtkarshVerma/dwmblocks-async"
 license=('GPL-2.0-only')
 depends=('libxcb' 'xcb-util' 'st-greenleaf' 'procps-ng' 'gawk' 'ncurses' 'iproute2'
-         'util-linux' 'libpulse' 'alsa-utils')
+         'util-linux' 'libpulse' 'alsa-utils' 'xdotool' 'xorg-xrandr' 'nethogs' 'libcap')
 optdepends=('nvidia-utils: GPU block and GPU usage view')
 makedepends=('git')
 provides=('dwmblocks')
 conflicts=('dwmblocks')
-_scripts=(sb-clock sb-cpu sb-cpu-view sb-gpu sb-gpu-view sb-memory sb-mem-view
-          sb-network sb-popup sb-volume sb-livehint)
+_scripts=(sb-clock sb-calendar sb-cpu sb-cpu-view sb-gpu sb-gpu-view sb-memory sb-mem-view
+          sb-network sb-net-view sb-popup sb-volume sb-livehint)
 source=("dwmblocks::git+https://github.com/UtkarshVerma/dwmblocks-async#commit=${_commit}"
         'unblock-signals.patch'
         'config.h'
-        sb-view-lib "${_scripts[@]}")
+        sb-view-lib nethogs-caps.hook "${_scripts[@]}")
+install=dwmblocks-greenleaf.install
 sha256sums=('addda50ae766c2e3514471012cdcd456239161cfb93444cba7c57a3e7249d6ce'
             '23c87c3e435ae423ffedfa99e3489e113fc6601390ee02a9d91e5915438ab3df'
             '03fcc348f2dac88b812514db0353cb0f5d47b292d7b219deb357eeae9c3e8e27'
-            '45e447209bceed8441dd9537ff4785403a884276b95c3a0143ec949222a48660'
-            'a417d5fc7c5d780d843f78bb45284b557dbc370a682690f6e5668515f11e94a4'
-            'a693b4131c5244778831621ea00bca9256d13b8b05514a1d8d5de6a6f2fccfb7'
-            'b72f3a7a87fe91cba82885aff3e4c667da4b524cf74c694dde312187d1f7a713'
-            '43f0065c3a97b3b8b2b8a44ed6dcd0f0717dacfa50ee759b305a45eb5dcfbfcc'
-            'aaef4d7b927d1d7738bbb0885f19644b06519a267d4d28264181aa8a28d62d96'
-            '77d26802661b4f51b4387bac357c9454bd4cf362e76bc970f0c22534bced556b'
-            'd76bb420562d6321bf016f069d687f6fb3dee1343e4717b2f0cd5e7649f5fac4'
-            '8b38ee8d9ff0cc0cb2b8eb3dfbd72c2fb84d580a023c8b91ad4fa7fb724536cf'
-            '3372bcc3897d1e74d462b961b36dea0a8591f12145d3e90135550163bc8e8fd9'
+            '00fca6cc42c79625978fc43866ff2db1e8a36ad749ea49695d9b57fae0eab670'
+            '7e7abc0477edb30465d4f843f333bc4d1937bf810537960ab2f9ba3d52604ff7'
+            '50907ad51dbfe9758b838a27b9e54dd877e4e58e42bff55982312cc89bf55578'
+            'e3004f8bcf829a962b6c7be98407a28bb5aa50e6140bbac1797e3c2f0dff7b7d'
+            '18a84d3c8a12ed4dd1e0948cfb29f301ef9b2f0b1c55a22ea529016b6b78d399'
+            'c7e90e46ee3462edb0cb5c2c821b112fcbb5a77faf6dbf55faafaf204b7e7152'
+            '7a256edb03079d35cc0df5f66f72d131686381e95abd0336eed0c4a2cc384438'
+            '08204afc227efa57dfa16ab7950ef14b12fcc5dfd98bc22c17520855d47e2cbe'
+            '9c53cbe2759da451af76529d961f78f7ef0f5e7302f55a303360491c769f6be0'
+            'ff33500d72e44a04cca3603a372de3c8162a18c1e57f6f38a3b19c73e3889dd0'
+            '951874956e61c5e334114f7d97a67de31085aa03d67ddd1ab8a7a3e1c9a4916d'
+            '1b3070cfa7f5b4caaa82c37fe4bc8a835347b2a08e5ea02eb506fcd0e87fa8a4'
+            '96ec94c297223ac87139daea60dac121311a2c0b22e5799a195605a2c5847193'
             '32efa5a12fca5827d25b95de7ec2a5775cdbd95107a0875e76d33818773c4bdf'
             'f3b4bda76607a1527fc0374f267f834014f8bf7bfa303262b3f1627b27874b4c')
 
@@ -65,4 +71,6 @@ package() {
     install -Dm755 "$srcdir/$s" "$pkgdir/usr/bin/$s"
   done
   install -Dm644 "$srcdir/sb-view-lib" "$pkgdir/usr/bin/sb-view-lib"   # sourced, not run
+  # keeps nethogs able to count traffic per program after its upgrades
+  install -Dm644 "$srcdir/nethogs-caps.hook" "$pkgdir/usr/share/libalpm/hooks/nethogs-caps.hook"
 }

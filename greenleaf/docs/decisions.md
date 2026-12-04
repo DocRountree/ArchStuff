@@ -43,6 +43,7 @@ Only packages reach a fresh install, so only packages may carry the real configu
 | Status bar | `dwmblocks-greenleaf`: CPU, GPU (NVIDIA only), memory, network down/up speed, volume, and the date and time centred in the bar. Every block is clickable (usage views, mute/scroll volume, addresses, calendar); numbers are fixed-width so the bar never shifts |
 | Terminal | st with scrollback (2000 lines; mouse wheel or Shift+PageUp/PageDown, the wheel still reaches less/vim) |
 | Frozen-session rescue | `dwm-rescue` service (in `greenleaf-base`, enabled by preset): Ctrl+Alt+Delete restarts dwm in place, windows stay open; a snapshot goes to `/var/log/dwm-rescue/` |
+| Kernel/driver updates | Held back from `pacman -Syu`/`yay` (`/etc/pacman.d/held-updates.conf`, included from `pacman.conf`) and installed by `held-updates.service` while shutting down or rebooting, so a running system never has a new kernel or NVIDIA driver on disk that doesn't match the one loaded. After an upgrade pacman says what is waiting; `held-updates --list` shows it too |
 | System tray | dwm systray patch, right side of the bar, follows the selected monitor |
 | Dropped | Wallpaper slideshow over `~/Pictures`; sxhkd autostart (package stays installed) |
 | Display | Auto-detect (`xrandr --auto`) plus `arandr` for manual layouts |
@@ -85,6 +86,22 @@ same screens and branding. Only the install job sequence differs.
   checks `lspci` and only installs `nvidia-open` + `nvidia-utils` when an NVIDIA GPU is
   present and the user picked it.
 
+## Look: dark everywhere
+
+- **Dark preference:** `color-scheme='prefer-dark'` (gsettings override in greenleaf-base).
+  `xdg-desktop-portal-gtk` passes it on, so Firefox, Chromium, libadwaita apps and websites
+  (`prefers-color-scheme`) all go dark.
+- **GTK 3 theme `Greenleaf-Dark`:** GTK's own Adwaita-dark, recoloured by
+  `tools/make-gtk-theme.py` so window backgrounds match dwm's bar (`#1B2419`) and the
+  selection is Greenleaf green. It is generated, not hand-made, so it stays complete
+  across GTK updates (rerun the script and commit the output).
+- **GTK 4 / libadwaita** ignores GTK 3 themes, so `/etc/skel/.config/gtk-4.0/gtk.css` sets
+  libadwaita's colour variables to the same palette.
+- **Qt** apps use `QT_QPA_PLATFORMTHEME=gtk3` (set in `greenleaf-session`) to borrow the
+  GTK colours, with no extra packages.
+- **Cursors:** Breeze (`breeze-cursors`, no KDE dependencies), through gsettings,
+  GTK `settings.ini` and `XCURSOR_THEME`.
+
 ## Software
 
 The package list is `profile/packages.x86_64`, generated from the package picker (74 of 161
@@ -92,7 +109,7 @@ explicit packages, plus distro plumbing). Changes from the picker:
 
 - `pulseaudio` kept; `pulseaudio-alsa` and `pulseaudio-bluetooth` added
 - added: `networkmanager`, `network-manager-applet`, `arandr`, `amd-ucode`, `reflector`,
-  installer and live-boot tooling
+  `tumbler` (image and PDF thumbnails in Thunar), installer and live-boot tooling
 - `nvidia-open`/`nvidia-utils` stay on the ISO but install only by choice (see above)
 
 AUR packages, built into the local `[greenleaf]` repo: see `packages/aur.list`.

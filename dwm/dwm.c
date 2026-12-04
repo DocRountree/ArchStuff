@@ -20,6 +20,7 @@
  *
  * To understand everything else, start reading main().
  */
+#include <ctype.h>
 #include <errno.h>
 #include <locale.h>
 #include <signal.h>
@@ -459,6 +460,99 @@ attachstack(Client *c)
 	c->mon->stack = c;
 }
 
+/* status colours (the status2d syntax, colour part only): in the status text,
+ * "^c#rrggbb^" switches the text colour and "^d^" switches back to normal.
+ * The codes take up no space and are not drawn. */
+static const char *
+statuscode(const char *s, char *hex)
+{
+	int i;
+
+	if (s[0] != '^')
+		return NULL;
+	if (s[1] == 'd' && s[2] == '^') {
+		hex[0] = '\0';
+		return s + 3;
+	}
+	if (s[1] != 'c' || s[2] != '#')
+		return NULL;
+	for (i = 0; i < 6; i++)
+		if (!isxdigit((unsigned char)s[3 + i]))
+			return NULL;
+	if (s[9] != '^')
+		return NULL;
+	memcpy(hex, s + 2, 7);
+	hex[7] = '\0';
+	return s + 10;
+}
+
+static Clr *
+statusclr(const char *hex)
+{
+	static struct { char hex[8]; Clr c; } cache[16];
+	static int n;
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (!strcmp(cache[i].hex, hex))
+			return &cache[i].c;
+	if (n == LENGTH(cache)) /* more colours than that: draw the rest in the normal colour */
+		return &scheme[SchemeNorm][ColFg];
+	drw_clr_create(drw, &cache[n].c, hex);
+	strcpy(cache[n].hex, hex);
+	return &cache[n++].c;
+}
+
+/* drawn width of status text T, colour codes excluded */
+static int
+statustextw(char *t)
+{
+	char *s, *seg = t, ch, hex[8];
+	const char *next;
+	int w = 0;
+
+	for (s = t; *s; ) {
+		if ((next = statuscode(s, hex))) {
+			ch = *s;
+			*s = '\0';
+			w += TEXTW(seg) - lrpad;
+			*s = ch;
+			s = seg = (char *)next;
+		} else
+			s++;
+	}
+	return w + TEXTW(seg) - lrpad;
+}
+
+/* draw status text T at X in a box W wide, following its colour codes */
+static void
+drawstatustext(int x, int w, char *t)
+{
+	char *s, *seg = t, ch, hex[8];
+	const char *next;
+	Clr col[3];
+	int sw;
+
+	memcpy(col, scheme[SchemeNorm], sizeof col);
+	drw_setscheme(drw, col);
+	for (s = t; *s; ) {
+		if ((next = statuscode(s, hex))) {
+			ch = *s;
+			*s = '\0';
+			sw = TEXTW(seg) - lrpad;
+			drw_text(drw, x, 0, sw, bh, 0, seg, 0);
+			x += sw;
+			w -= sw;
+			*s = ch;
+			col[ColFg] = hex[0] ? *statusclr(hex) : scheme[SchemeNorm][ColFg];
+			s = seg = (char *)next;
+		} else
+			s++;
+	}
+	drw_text(drw, x, 0, w, bh, 0, seg, 0);
+	drw_setscheme(drw, scheme[SchemeNorm]);
+}
+
 void
 buttonpress(XEvent *e)
 {
@@ -497,7 +591,7 @@ buttonpress(XEvent *e)
 				if ((unsigned char)(*s) < ' ') {
 					ch = *s;
 					*s = '\0';
-					x += TEXTW(text) - lrpad;
+					x += statustextw(text);
 					*s = ch;
 					text = s + 1;
 					if (x >= ev->x)
@@ -854,15 +948,15 @@ drawbar(Monitor *m)
 			if ((unsigned char)(*s) < ' ') {
 				ch = *s;
 				*s = '\0';
-				tw = TEXTW(text) - lrpad;
-				drw_text(drw, m->ww - statusw - stw + x, 0, tw, bh, 0, text, 0);
+				tw = statustextw(text);
+				drawstatustext(m->ww - statusw - stw + x, tw, text);
 				x += tw;
 				*s = ch;
 				text = s + 1;
 			}
 		}
-		tw = TEXTW(text) - lrpad + 2;
-		drw_text(drw, m->ww - statusw - stw + x, 0, tw, bh, 0, text, 0);
+		tw = statustextw(text) + 2;
+		drawstatustext(m->ww - statusw - stw + x, tw, text);
 		tw = statusw;
 	}
 
@@ -2430,12 +2524,12 @@ updatestatus(void)
 			if ((unsigned char)(*s) < ' ') {
 				ch = *s;
 				*s = '\0';
-				statusw += TEXTW(text) - lrpad;
+				statusw += statustextw(text);
 				*s = ch;
 				text = s + 1;
 			}
 		}
-		statusw += TEXTW(text) - lrpad + 2;
+		statusw += statustextw(text) + 2;
 
 	}
 	drawbar(selmon);

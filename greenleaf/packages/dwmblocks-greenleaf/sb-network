@@ -1,13 +1,22 @@
 #!/bin/sh
-# Download / upload speed on the default-route interface, since the last update.
-# Left click: interfaces, addresses and routes.
+# Download / upload activity on the default-route interface, as two coloured circles
+# (dwm status colour codes): green = light, yellow = moderate, red = heavy traffic,
+# grey = offline. Thresholds are below; the rates are since the last update.
+# Left click: sb-net-view (rates, connection, programs using the network).
 case $BLOCK_BUTTON in
-	1) sb-popup network 120x16 --hold sh -c 'ip -br -c address; echo; ip route' ;;
+	1) sb-popup network 62x13 sb-net-view ;;
 esac
+
+# bytes per second at which a circle turns yellow / red
+DOWN_YELLOW=1048576  DOWN_RED=10485760   # 1 MiB/s, 10 MiB/s
+UP_YELLOW=262144     UP_RED=2097152      # 256 KiB/s, 2 MiB/s
+GREEN='#7aa84a' YELLOW='#d8b04a' RED='#d0574a' GREY='#666666'
+
+down=$(printf '\357\205\265') up=$(printf '\357\205\266') dot=$(printf '\342\227\217')   # U+F175, U+F176, ●
 
 dev=$(ip route show default 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
 if [ -z "$dev" ]; then
-	printf '%s %-13s\n' "󰖪" offline   # same width as the rates
+	printf '%s ^c%s^%s^d^ %s ^c%s^%s^d^\n' "$down" "$GREY" "$dot" "$up" "$GREY" "$dot"
 	exit 0
 fi
 
@@ -30,14 +39,12 @@ if [ -r "$state" ]; then
 fi
 echo "$dev $now $rx $tx" > "$state"
 
-# bytes per second -> short human form: 512B, 34K, 1.2M, 12M, 1.1G
-human() {
-	awk -v b="$1" 'BEGIN {
-		if (b < 0) b = 0
-		split("B K M G", u, " "); i = 1
-		while (b >= 1024 && i < 4) { b /= 1024; i++ }
-		if (i > 2 && b < 10) printf "%.1f%s", b, u[i]; else printf "%d%s", b, u[i]
-	}'
+# colour RATE YELLOW_AT RED_AT
+colour() {
+	if [ "$1" -ge "$3" ]; then echo "$RED"
+	elif [ "$1" -ge "$2" ]; then echo "$YELLOW"
+	else echo "$GREEN"; fi
 }
-# rates padded to 5 columns (longest is "1023K") so the bar never shifts
-printf '%s %5s %s %5s\n' "" "$(human "$rxrate")" "" "$(human "$txrate")"
+printf '%s ^c%s^%s^d^ %s ^c%s^%s^d^\n' \
+	"$down" "$(colour "$rxrate" "$DOWN_YELLOW" "$DOWN_RED")" "$dot" \
+	"$up" "$(colour "$txrate" "$UP_YELLOW" "$UP_RED")" "$dot"

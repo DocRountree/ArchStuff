@@ -1,0 +1,86 @@
+#!/bin/bash
+# sb-calendar: the clock popup (left click on the clock in the bar).
+# Three months side by side with today highlighted.
+# Keys: ← → (or h l) change month, ↑ ↓ (or k j) change year, t back to today,
+# any other key closes.
+
+GREEN=$'\e[1;38;2;122;168;74m'                    # Greenleaf green, as in the prompt
+TODAY=$'\e[1;38;2;238;238;238;48;2;64;92;40m'     # white on the accent #405c28
+HEAD=$'\e[38;2;120;132;114m'                      # weekday names, key hints
+WKND=$'\e[38;2;150;160;145m'                      # Saturdays and Sundays
+TEXT=$'\e[38;2;214;220;208m'                    # ordinary days (st's own default text is green)
+BOLD=$'\e[1;38;2;214;220;208m' RST=$'\e[0m'
+
+W=68                       # 3 months x 20 columns + 2 gaps of 4
+GAP='    ' MARGIN='  '
+
+ty=$(date +%Y) tm=$((10#$(date +%m))) td=$((10#$(date +%d)))
+off=0                      # months away from the current one
+
+# centre TEXT WIDTH: TEXT (plain, no escapes) padded to WIDTH, centred
+centre() {
+	local s=$1 w=$2 l
+	l=$(( (w - ${#s}) / 2 ))
+	printf '%*s%s%*s' "$l" '' "$s" $(( w - ${#s} - l )) ''
+}
+
+# month Y M MIDDLE: fill rows[0..7], each 20 visible columns wide
+month() {
+	local y=$1 m=$2 mid=$3 first ndays d col line title
+	first=$(date -d "$y-$m-01" +%w)
+	ndays=$((10#$(date -d "$y-$m-01 +1 month -1 day" +%d)))
+	title=$(date -d "$y-$m-01" '+%B %Y')
+	if [ "$mid" = 1 ]; then rows[0]="$GREEN$(centre "$title" 20)$RST"
+	else rows[0]="$BOLD$(centre "$title" 20)$RST"; fi
+	rows[1]="${HEAD}Su Mo Tu We Th Fr Sa$RST"
+
+	line=$(printf '%*s' $((first * 3)) '') col=$first r=2
+	for ((d = 1; d <= ndays; d++)); do
+		if [ "$y" = "$ty" ] && [ "$m" = "$tm" ] && [ "$d" = "$td" ]; then
+			line+="$TODAY$(printf '%2d' "$d")$RST"
+		elif [ "$col" = 0 ] || [ "$col" = 6 ]; then
+			line+="$WKND$(printf '%2d' "$d")$RST"
+		else
+			line+="$TEXT$(printf '%2d' "$d")$RST"
+		fi
+		if [ "$col" = 6 ]; then
+			rows[r++]="$line"; line='' col=0
+		else
+			line+=' '; col=$((col + 1))
+		fi
+	done
+	# pad the last week out to 20 columns, then any unused rows
+	[ "$col" != 0 ] && rows[r++]="$line$(printf '%*s' $(( 20 - col * 3 )) '')"
+	while [ "$r" -le 7 ]; do rows[r++]=$(printf '%20s' ''); done
+}
+
+draw() {
+	local idx i k y m out=()
+	idx=$(( ty * 12 + tm - 1 + off ))
+	for k in 0 1 2; do
+		i=$(( idx + k - 1 ))
+		month $(( i / 12 )) $(( i % 12 + 1 )) $(( k == 1 ))
+		for r in 0 1 2 3 4 5 6 7; do
+			if [ "$k" = 0 ]; then out[r]="$MARGIN${rows[r]}"; else out[r]+="$GAP${rows[r]}"; fi
+		done
+	done
+
+	printf '\e[H\e[2J\n'
+	printf '%s%s%s%s\n\n' "$MARGIN" "$GREEN" "$(centre "$(date '+%A, %-d %B %Y')" $W)" "$RST"
+	printf '%s\n' "${out[@]}"
+}
+
+printf '\e[?25l'           # hide the cursor
+while :; do
+	draw
+	IFS= read -rsn1 key || break
+	[ "$key" = $'\e' ] && { IFS= read -rsn2 -t 0.05 rest; key+=$rest; }
+	case $key in
+		$'\e[D'|h) off=$((off - 1)) ;;
+		$'\e[C'|l) off=$((off + 1)) ;;
+		$'\e[A'|k) off=$((off - 12)) ;;
+		$'\e[B'|j) off=$((off + 12)) ;;
+		t) off=0 ;;
+		*) break ;;
+	esac
+done
